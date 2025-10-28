@@ -1,10 +1,59 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useEffect, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
 
-// Refined Low-Poly Leaf - Matching Reference Image 2 (rounded, elongated oval)
-function Leaf({ position, rotation, scale, healthColor }) {
+// Utility function for smooth lerping (linear interpolation)
+const lerp = (start, end, factor) => {
+  return start + (end - start) * factor;
+};
+
+// Utility to lerp colors smoothly
+const lerpColor = (color1, color2, factor) => {
+  const c1 = new THREE.Color(color1);
+  const c2 = new THREE.Color(color2);
+  return c1.lerp(c2, factor);
+};
+
+// Refined Low-Poly Leaf - NOW WITH ANIMATION SUPPORT
+function Leaf({ position, rotation, scale, healthColor, targetWiltRotation = 0, moistureValue = 50 }) {
+  const groupRef = useRef();
+  const materialRef = useRef();
+  
+  // Current animated rotation (for wilting)
+  const currentRotation = useRef({ x: rotation[0], y: rotation[1], z: rotation[2] });
+  const currentColor = useRef(new THREE.Color(healthColor));
+  
+  // Smooth animation loop
+  useFrame(() => {
+    if (groupRef.current && materialRef.current) {
+      // Calculate target rotation based on moisture
+      const wiltFactor = moistureValue < 30 ? (30 - moistureValue) / 30 : 0; // 0-1 range
+      const targetX = rotation[0] + (targetWiltRotation * wiltFactor);
+      
+      // Smooth lerp to target rotation (wilting)
+      currentRotation.current.x = lerp(currentRotation.current.x, targetX, 0.05);
+      groupRef.current.rotation.x = currentRotation.current.x;
+      
+      // Calculate target color based on moisture
+      let targetColor;
+      if (moistureValue < 30) {
+        // Dry: yellowish, desaturated green
+        targetColor = new THREE.Color('#9ca86a');
+      } else if (moistureValue > 70) {
+        // Overwatered: darker, richer green
+        targetColor = new THREE.Color(healthColor).multiplyScalar(0.85);
+      } else {
+        // Optimal: vibrant green
+        targetColor = new THREE.Color(healthColor);
+      }
+      
+      // Smooth lerp to target color
+      currentColor.current.lerp(targetColor, 0.03);
+      materialRef.current.color.copy(currentColor.current);
+    }
+  });
+  
   // Create a smooth, rounded elongated leaf shape matching the reference
   const leafShape = useMemo(() => {
     const shape = new THREE.Shape();
@@ -20,7 +69,7 @@ function Leaf({ position, rotation, scale, healthColor }) {
   }, []);
 
   return (
-    <group position={position} rotation={rotation} scale={scale}>
+    <group ref={groupRef} position={position} rotation={rotation} scale={scale}>
       {/* Main leaf body - smooth, flat with subtle depth */}
       <mesh castShadow>
         <extrudeGeometry 
@@ -36,6 +85,7 @@ function Leaf({ position, rotation, scale, healthColor }) {
           ]} 
         />
         <meshStandardMaterial 
+          ref={materialRef}
           color={healthColor}
           roughness={0.5}
           metalness={0.0}
@@ -233,6 +283,45 @@ function DataArrow({ startPos, endPos, label, value, color, direction = "right" 
 
 // RESTRUCTURED Plant Model - Natural branching with existing good leaves
 function PlantModel({ sensorData }) {
+  const soilRef = useRef();
+  const currentSoilColor = useRef(new THREE.Color("#2d1f1a"));
+  const currentRoughness = useRef(1);
+  
+  // Get moisture value with fallback
+  const moistureValue = sensorData?.moisture || 50;
+  
+  // Animate soil properties based on moisture
+  useFrame(() => {
+    if (soilRef.current) {
+      // Determine target soil appearance based on moisture
+      let targetColor, targetRoughness;
+      
+      if (moistureValue < 30) {
+        // Dry soil: lighter, cracked appearance
+        targetColor = new THREE.Color("#4a3c2f");
+        targetRoughness = 1.0;
+      } else if (moistureValue > 70) {
+        // Wet soil: darker, shiny, waterlogged
+        targetColor = new THREE.Color("#1a1410");
+        targetRoughness = 0.15;
+      } else {
+        // Optimal soil: rich brown, matte
+        targetColor = new THREE.Color("#2d1f1a");
+        targetRoughness = 0.85;
+      }
+      
+      // Smooth lerp transitions
+      currentSoilColor.current.lerp(targetColor, 0.03);
+      currentRoughness.current = lerp(currentRoughness.current, targetRoughness, 0.03);
+      
+      soilRef.current.material.color.copy(currentSoilColor.current);
+      soilRef.current.material.roughness = currentRoughness.current;
+    }
+  });
+  
+  // Target wilt rotation (how much leaves droop when dry)
+  const targetWiltRotation = 0.5; // ~28 degrees droop
+  
   // Calculate plant health color - varied greens for leaf diversity
   const getHealthColor = (variant = 0) => {
     if (!sensorData) return variant === 0 ? '#22c55e' : variant === 1 ? '#4ade80' : '#16a34a';
@@ -273,6 +362,7 @@ function PlantModel({ sensorData }) {
 
       {/* Dark soil surface */}
       <mesh 
+        ref={soilRef}
         position={[0, -1.46, 0]} 
         rotation={[-Math.PI / 2, 0, 0]}
       >
@@ -298,72 +388,92 @@ function PlantModel({ sensorData }) {
       <group>
         {/* Bottom tier - 2 leaves branching from lower stem */}
         <Leaf 
-          position={[-0.08, -0.5, 0]} 
+          position={[-0.32, -0.5, -0.5]} 
           rotation={[0.5, -0.8, -1.1]} 
           scale={[1.15, 1.15, 1]} 
-          healthColor={darkGreen} 
+          healthColor={darkGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
         <Leaf 
-          position={[0.08, -0.45, 0]} 
+          position={[0.5, -0.45, -0.5]} 
           rotation={[0.5, 0.8, 1.1]} 
           scale={[1.15, 1.15, 1]} 
-          healthColor={mediumGreen} 
+          healthColor={mediumGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
 
         {/* Lower-middle tier - 2 leaves */}
         <Leaf 
-          position={[-0.1, -0.1, 0.02]} 
+          position={[0.5, -0.1, 0.5]} 
           rotation={[0.4, -0.6, -1]} 
           scale={[1.2, 1.2, 1]} 
-          healthColor={lightGreen} 
+          healthColor={lightGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
         <Leaf 
-          position={[0.1, -0.05, -0.02]} 
+          position={[-0.5, -0.05, 0.5]} 
           rotation={[0.4, 0.6, 1]} 
           scale={[1.2, 1.2, 1]} 
-          healthColor={mediumGreen} 
+          healthColor={mediumGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
 
         {/* Middle tier - 3 leaves for fullness */}
         <Leaf 
-          position={[-0.09, 0.3, 0.05]} 
-          rotation={[0.3, -0.5, -0.9]} 
+          position={[0.75, 0.3, 0.2]} 
+          rotation={[-1, -0.2, 1.35]} 
           scale={[1.25, 1.25, 1]} 
-          healthColor={darkGreen} 
+          healthColor={darkGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
         <Leaf 
-          position={[0.09, 0.35, -0.05]} 
-          rotation={[0.3, 0.5, 0.9]} 
+          position={[-0.35, 0.35, -0.7]} 
+          rotation={[-1.5, 0.2, 0.5]} 
           scale={[1.25, 1.25, 1]} 
-          healthColor={lightGreen} 
+          healthColor={lightGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
         <Leaf 
-          position={[0, 0.4, 0.1]} 
-          rotation={[0.35, 0, 0]} 
+          position={[-0.6, 0.4, 0.4]} 
+          rotation={[-1.4, 0.5, -1.2]} 
           scale={[1.2, 1.2, 1]} 
-          healthColor={mediumGreen} 
+          healthColor={mediumGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
 
         {/* Upper tier - 2 leaves */}
         <Leaf 
-          position={[-0.07, 0.7, 0]} 
-          rotation={[0.2, -0.4, -0.7]} 
+          position={[0.65, 0.9, 0.1]} 
+          rotation={[-1, -0.5, 1.5]} 
           scale={[1.15, 1.15, 1]} 
-          healthColor={lightGreen} 
+          healthColor={lightGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
         <Leaf 
-          position={[0.07, 0.75, 0]} 
-          rotation={[0.2, 0.4, 0.7]} 
+          position={[-0.5, 1, 0.5]} 
+          rotation={[-1, 0.8, 2]} 
           scale={[1.15, 1.15, 1]} 
-          healthColor={darkGreen} 
+          healthColor={darkGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
 
         {/* Top crown - 1 leaf */}
         <Leaf 
-          position={[0, 1, 0]} 
-          rotation={[0.1, 0, 0]} 
+          position={[0, 1.6, -0.35]} 
+          rotation={[-0.5, 0, 0]} 
           scale={[1.1, 1.1, 1]} 
-          healthColor={mediumGreen} 
+          healthColor={mediumGreen}
+          targetWiltRotation={targetWiltRotation}
+          moistureValue={moistureValue}
         />
       </group>
 
