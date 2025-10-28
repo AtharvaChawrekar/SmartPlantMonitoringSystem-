@@ -1,0 +1,323 @@
+.sensor-card {
+  position: relative;
+  padding: 1.5rem;
+  border-radius: 16px;
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+  box-shadow: 
+    0 4px 16px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  min-height: 200px;
+  max-width: 280px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.sensor-card:hover {
+  box-shadow: 
+    0 8px 24px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.25);
+  /* NO SCALING - removed transform: scale() */
+}
+
+.sensor-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: inherit;
+  opacity: 0.15;
+  z-index: -1;
+}
+
+/* Glassmorphism reflection effect */
+.sensor-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    transparent 100%
+  );
+  border-radius: 16px 16px 0 0;
+  pointer-events: none;
+}
+
+/* Centered Card Layout - Top to Bottom */
+.card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.icon-container {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3));
+  transition: filter 0.3s ease;
+}
+
+.sensor-card:hover .icon-container {
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
+  /* NO SCALING - removed transform: scale() */
+}
+
+.sensor-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin: 0;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.value-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0.75rem 0;
+}
+
+.sensor-value {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+  text-align: center;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.unit {
+  font-size: 1.25rem;
+  font-weight: 500;
+  margin-left: 0.25rem;
+  opacity: 0.9;
+}
+
+.status-badge {
+  padding: 0.35rem 0.875rem;
+  border-radius: 12px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 0.375rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.status-badge:hover {
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  /* NO SCALING */
+}
+
+/* Professional Slider Styling - Centered at Bottom */
+.slider-container {
+  width: 100%;
+  padding: 1rem 1.25rem 0.5rem 1.25rem;
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.sensor-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  outline: none;
+  cursor: pointer;
+  position: relative;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Webkit browsers (Chrome, Safari, Edge) */
+.sensor-slider::-webkit-slider-track {
+  width: 100%;
+  height: 6px;
+  background: transparent;
+  border-radius: 3px;
+}
+
+.sensor-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--slider-color, #fff);
+  cursor: grab;
+  box-shadow: 
+    0 0 0 3px rgba(255, 255, 255, 0.2),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  transition: all 0.2s ease;
+}
+
+.sensor-slider::-webkit-slider-thumb:hover {
+  box-shadow: 
+    0 0 0 4px rgba(255, 255, 255, 0.3),
+    0 0 16px var(--slider-color, #fff),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+  /* NO SCALING - removed transform: scale() */
+}
+
+.sensor-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  box-shadow: 
+    0 0 0 5px rgba(255, 255, 255, 0.4),
+    0 0 20px var(--slider-color, #fff),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* Firefox */
+.sensor-slider::-moz-range-track {
+  width: 100%;
+  height: 6px;
+  background: transparent;
+  border-radius: 3px;
+}
+
+.sensor-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--slider-color, #fff);
+  cursor: grab;
+  box-shadow: 
+    0 0 0 3px rgba(255, 255, 255, 0.2),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  transition: all 0.2s ease;
+}
+
+.sensor-slider::-moz-range-thumb:hover {
+  box-shadow: 
+    0 0 0 4px rgba(255, 255, 255, 0.3),
+    0 0 16px var(--slider-color, #fff),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+  /* NO SCALING - removed transform: scale() */
+}
+
+.sensor-slider::-moz-range-thumb:active {
+  cursor: grabbing;
+  box-shadow: 
+    0 0 0 5px rgba(255, 255, 255, 0.4),
+    0 0 20px var(--slider-color, #fff),
+    0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+/* Slider fill effect using gradient */
+.sensor-slider {
+  background: linear-gradient(
+    to right,
+    var(--slider-color) 0%,
+    var(--slider-color) var(--slider-value, 50%),
+    rgba(255, 255, 255, 0.15) var(--slider-value, 50%),
+    rgba(255, 255, 255, 0.15) 100%
+  );
+}
+
+/* Disabled state for live mode */
+.sensor-slider:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.sensor-slider:disabled::-webkit-slider-thumb {
+  cursor: not-allowed;
+}
+
+.sensor-slider:disabled::-moz-range-thumb {
+  cursor: not-allowed;
+}
+
+/* Old static placeholder - REMOVED */
+.slider-placeholder {
+  display: none;
+}
+
+.slider-track {
+  display: none;
+}
+
+.progress-bar-container {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+  margin: 1rem 0 0.5rem 0;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.progress-bar {
+  position: relative;
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.3s ease;
+  overflow: hidden;
+}
+
+.progress-glow {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 20px;
+  height: 100%;
+  filter: blur(8px);
+}
+
+.percentage-text {
+  text-align: right;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  margin-top: 0.3rem;
+}
+
+@media (max-width: 768px) {
+  .sensor-card {
+    padding: 1.5rem;
+    min-height: 240px;
+  }
+
+  .icon-container {
+    font-size: 2.5rem;
+  }
+
+  .sensor-value {
+    font-size: 2.5rem;
+  }
+
+  .unit {
+    font-size: 1.3rem;
+  }
+
+  .sensor-title {
+    font-size: 1.1rem;
+  }
+}
