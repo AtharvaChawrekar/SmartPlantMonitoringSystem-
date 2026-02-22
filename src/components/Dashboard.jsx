@@ -13,13 +13,13 @@ const LightIcon = () => <span style={{ fontSize: '3rem' }}>☀️</span>;
 const MoistureIcon = () => <span style={{ fontSize: '3rem' }}>🌱</span>;
 
 function Dashboard({ mode, onBack }) {
-  // Initial slider-controlled values
-  const [sensorData, setSensorData] = useState({
+  // Initial slider-controlled values for demo mode
+  const [sensorData, setSensorData] = useState(mode === 'demo' ? {
     temperature: 22.0,
     humidity: 65.0,
     light: 500,
     moisture: 55.0
-  });
+  } : null);
   const [dataHistory, setDataHistory] = useState([]);
   const [isConnected, setIsConnected] = useState(false);
   const [lastUpdate, setLastUpdate] = useState(null);
@@ -35,13 +35,12 @@ function Dashboard({ mode, onBack }) {
     setLastUpdate(new Date());
   };
 
+  // Effect for initial setup based on mode
   useEffect(() => {
     if (mode === 'demo') {
       // Demo mode: slider-controlled, no random updates
       setIsConnected(true);
       setLastUpdate(new Date());
-      setPlantHealth(getPlantHealth(sensorData));
-      setRecommendations(getRecommendations(sensorData));
       
       // Initialize history with current data
       const initialHistory = Array.from({ length: 24 }, (_, i) => ({
@@ -78,7 +77,15 @@ function Dashboard({ mode, onBack }) {
 
       return () => clearInterval(interval);
     }
-  }, [mode, sensorData]);
+  }, [mode]);
+
+  // Update plant health and recommendations when sensor data changes in demo mode
+  useEffect(() => {
+    if (mode === 'demo') {
+      setPlantHealth(getPlantHealth(sensorData));
+      setRecommendations(getRecommendations(sensorData));
+    }
+  }, [sensorData, mode]);
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -164,24 +171,25 @@ function Dashboard({ mode, onBack }) {
           </div>
         </motion.header>
 
-        {/* 3D Visualization */}
-        <motion.div variants={itemVariants}>
-          <Scene3D sensorData={sensorData} />
-        </motion.div>
+        {/* Show content only if we have data (demo mode always has data, live mode waits for ESP32) */}
+        {sensorData ? (
+          <>
+            {/* 3D Visualization */}
+            <motion.div variants={itemVariants}>
+              <Scene3D sensorData={sensorData} />
+            </motion.div>
 
-        {/* Last Update Info */}
-        {lastUpdate && (
-          <motion.div 
-            className="last-update"
-            variants={itemVariants}
-          >
-            Last updated: {lastUpdate.toLocaleTimeString()}
-          </motion.div>
-        )}
+            {/* Last Update Info */}
+            {lastUpdate && (
+              <motion.div 
+                className="last-update"
+                variants={itemVariants}
+              >
+                Last updated: {lastUpdate.toLocaleTimeString()}
+              </motion.div>
+            )}
 
-        {/* Sensor Cards Grid */}
-        <AnimatePresence>
-          {sensorData ? (
+            {/* Sensor Cards Grid */}
             <motion.div 
               className="sensor-grid"
               variants={containerVariants}
@@ -239,28 +247,45 @@ function Dashboard({ mode, onBack }) {
                 isDemoMode={mode === 'demo'}
               />
             </motion.div>
-          ) : (
+          </>
+        ) : (
+          // Waiting for ESP32 connection in Live Mode
+          <motion.div 
+            className="loading-container"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            style={{ minHeight: '60vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}
+          >
             <motion.div 
-              className="loading-container"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              className="loading-spinner"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+              style={{ fontSize: '5rem', marginBottom: '2rem' }}
             >
-              <motion.div 
-                className="loading-spinner"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-              >
-                🌿
-              </motion.div>
-              <p className="loading-text">
-                {mode === 'demo' 
-                  ? 'Loading demo data...' 
-                  : 'Waiting for sensor data from ESP32...'}
-              </p>
+              🌿
             </motion.div>
-          )}
-        </AnimatePresence>
+            <h2 style={{ fontSize: '2rem', marginBottom: '1rem', color: '#fff' }}>
+              Waiting for ESP32 Board
+            </h2>
+            <p className="loading-text" style={{ fontSize: '1.2rem', color: 'rgba(255, 255, 255, 0.7)' }}>
+              Make sure your ESP32 is connected and sending data to http://localhost:3000/data
+            </p>
+            <motion.div
+              style={{ 
+                marginTop: '2rem',
+                padding: '1rem 2rem',
+                background: 'rgba(239, 68, 68, 0.1)',
+                borderRadius: '12px',
+                border: '1px solid rgba(239, 68, 68, 0.3)'
+              }}
+              animate={{ opacity: [0.5, 1, 0.5] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >
+              <p style={{ color: '#ef4444', margin: 0 }}>⚡ Attempting to connect...</p>
+            </motion.div>
+          </motion.div>
+        )}
 
         {/* Data Visualization Chart - HIDDEN TO REMOVE PHANTOM SPACE */}
         {/* {sensorData && (

@@ -3,8 +3,12 @@ const cors = require('cors');
 const app = express();
 const port = 3000;
 
-// Enable CORS for frontend
-app.use(cors());
+// Enable CORS for frontend and ESP32
+app.use(cors({
+  origin: '*', // Allow all origins (ESP32 and frontend)
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type']
+}));
 
 // Store the latest data in a variable
 let latestSensorData = {
@@ -16,6 +20,12 @@ let latestSensorData = {
 
 // Use middleware to parse JSON
 app.use(express.json());
+
+// Log all incoming requests for debugging
+app.use((req, res, next) => {
+  console.log(`📥 ${req.method} ${req.path} from ${req.ip}`);
+  next();
+});
 
 // POST route for the ESP32 to send data
 app.post('/data', (req, res) => {
@@ -33,7 +43,32 @@ app.get('/data', (req, res) => {
   res.json(latestSensorData);
 });
 
-app.listen(port, () => {
+// Test endpoint to verify server is accessible
+app.get('/test', (req, res) => {
+  res.send('🌿 Server is working! ESP32 can reach this endpoint.');
+});
+
+// Root endpoint
+app.get('/', (req, res) => {
+  res.send(`
+    <html>
+      <body style="font-family: Arial; padding: 20px; background: #1a1a1a; color: white;">
+        <h1>🌿 Plant Monitoring Server</h1>
+        <p>Server is running and accessible!</p>
+        <p>Latest sensor data: <pre>${JSON.stringify(latestSensorData, null, 2)}</pre></p>
+        <p>Endpoints:</p>
+        <ul>
+          <li>GET /data - Fetch sensor data</li>
+          <li>POST /data - Send sensor data (ESP32)</li>
+          <li>GET /test - Test endpoint</li>
+        </ul>
+      </body>
+    </html>
+  `);
+});
+
+app.listen(port, '0.0.0.0', () => {
   console.log(`🌿 Backend server is running on http://localhost:${port}`);
+  console.log(`📡 Also accessible on your network at http://10.21.244.34:${port}`);
   console.log("Waiting for data from the ESP32...");
 });

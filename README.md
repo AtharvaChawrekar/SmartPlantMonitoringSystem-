@@ -2,10 +2,29 @@
 
 A stunning, modern IoT dashboard for monitoring plant environmental sensors with real-time 3D visualizations powered by Three.js and React.
 
+## 🎮 Two Modes of Operation
+
+### Demo Mode 🎨
+- Interactive sliders to simulate sensor values
+- No backend or ESP32 required
+- Perfect for testing and demonstrations
+- Real-time visualization updates as you adjust sliders
+- All frontend features available
+
+### Live Mode 📡
+- Real-time data from ESP32 via Express backend
+- Automatic data refresh every 5 seconds
+- Backend server receives data from ESP32 sensors
+- Historical data tracking
+- Production-ready monitoring
+
 ## ✨ Features
 
 - **3D Interactive Visualization**: Beautiful Three.js particle system that responds to sensor data
-- **Real-time Monitoring**: Live sensor data updates every 5 seconds
+- **Dual Mode Support**: 
+  - **Demo Mode**: Interactive sliders to simulate sensor data (no backend required)
+  - **Live Mode**: Real-time data from ESP32 via backend server
+- **Real-time Monitoring**: Live sensor data updates every 5 seconds (in Live Mode)
 - **Animated UI**: Smooth animations using Framer Motion
 - **Responsive Design**: Works perfectly on desktop, tablet, and mobile devices
 - **Modern Tech Stack**: React, Three.js, Express, and more
@@ -39,6 +58,20 @@ npm install
 
 ### Running the Application
 
+#### Demo Mode (No Backend Required)
+
+To test the dashboard without connecting to an ESP32:
+
+```bash
+npm run dev
+```
+
+Then navigate to `http://localhost:5173` and select **Demo Mode**. You can use the sliders to simulate different sensor values.
+
+#### Live Mode (Backend Required)
+
+To run with real ESP32 data:
+
 **Option 1: Run both backend and frontend together (Recommended)**
 ```bash
 npm start
@@ -60,6 +93,8 @@ Terminal 2 (Frontend):
 npm run dev
 ```
 
+Then navigate to `http://localhost:5173` and select **Live Mode**. The dashboard will automatically fetch data from the backend every 5 seconds.
+
 ### Accessing the Dashboard
 
 Open your browser and navigate to:
@@ -67,7 +102,11 @@ Open your browser and navigate to:
 http://localhost:5173
 ```
 
-## 📡 ESP32 Configuration
+You'll see a landing page with two options:
+- **Demo Mode**: Test the dashboard with interactive sliders
+- **Live Mode**: Connect to real ESP32 sensor data
+
+## 📡 ESP32 Configuration (Live Mode Only)
 
 Configure your ESP32 to send POST requests to:
 ```
@@ -79,10 +118,12 @@ Expected JSON format:
 {
   "temperature": 22.5,
   "humidity": 65.0,
-  "light": 75.0,
+  "light": 500,
   "moisture": 45.0
 }
 ```
+
+Reference the Arduino code in `src/backend/SmartPlantv1.ino` for ESP32 implementation.
 
 ## 🎯 Sensor Ranges
 
@@ -109,19 +150,28 @@ Expected JSON format:
 ## 📁 Project Structure
 
 ```
-iot/
+iot-plant-monitoring/
 ├── src/
 │   ├── components/
+│   │   ├── LandingPage.jsx       # Landing page with mode selection
+│   │   ├── LandingPage.css
+│   │   ├── Dashboard.jsx         # Main dashboard component
 │   │   ├── Scene3D.jsx           # 3D visualization component
 │   │   ├── SensorCard.jsx        # Animated sensor card
 │   │   ├── SensorCard.css
 │   │   ├── DataVisualization.jsx # Chart component
 │   │   └── DataVisualization.css
+│   ├── data/
+│   │   └── dummyData.js          # Demo mode data generators
+│   ├── backend/
+│   │   ├── server.js             # Backend server (reference)
+│   │   ├── package.json
+│   │   └── SmartPlantv1.ino      # ESP32 Arduino code
 │   ├── App.jsx                   # Main app component
 │   ├── App.css                   # Main app styles
 │   ├── index.css                 # Global styles
 │   └── main.jsx                  # Entry point
-├── server.js                     # Backend server
+├── server.js                     # Express backend server
 ├── package.json
 ├── vite.config.js
 └── README.md
@@ -138,29 +188,45 @@ Edit the color values in component files:
 - Moisture: `#8b5cf6` (purple)
 - Primary: `#4ade80` (green)
 
-### Adjust Update Frequency
+### Adjust Update Frequency (Live Mode Only)
 
-In `src/App.jsx`, change the interval (default is 5000ms = 5 seconds):
+In `src/components/Dashboard.jsx`, change the interval (default is 5000ms = 5 seconds):
 ```javascript
 const interval = setInterval(fetchData, 5000);
 ```
 
+### Customize Demo Mode Values
+
+In `src/data/dummyData.js`, adjust the optimal ranges and sensor info to match your plant requirements.
+
 ## 🐛 Troubleshooting
 
-**Frontend can't connect to backend:**
+**Frontend can't connect to backend (Live Mode):**
 - Ensure backend is running on port 3000
 - Check CORS configuration in `server.js`
 - Verify proxy settings in `vite.config.js`
+- Try running `npm start` to start both servers together
+
+**Demo Mode not responding to sliders:**
+- Make sure you selected "Demo Mode" from the landing page
+- Check browser console for errors
+- Try refreshing the page
 
 **3D scene not rendering:**
 - Check browser WebGL support
 - Update graphics drivers
 - Try a different browser (Chrome recommended)
 
-**Sensor data not updating:**
-- Verify ESP32 is sending data to correct endpoint
+**Sensor data not updating (Live Mode):**
+- Verify ESP32 is sending data to correct endpoint (`http://localhost:3000/data`)
 - Check network connectivity
 - Review backend console logs
+- Test the backend endpoint directly: `curl http://localhost:3000/data`
+
+**Mode selection issues:**
+- Clear browser cache
+- Check that `LandingPage.jsx` and `App.jsx` are properly connected
+- Verify no console errors on landing page
 
 ## 📝 License
 
